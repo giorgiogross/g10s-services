@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CONFIRM_TEMPLATE_ALIAS, postmarkMailer } from "./postmark";
 
-const ok = () => vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response("{}", { status: 200 }));
+const ok = () => vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
 const sentBy = (fetcher: ReturnType<typeof ok>) => {
   const init = fetcher.mock.calls[0]![1]!;
   return { headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) };
@@ -50,7 +50,7 @@ describe("postmarkMailer", () => {
   it("refuses to start without a token or a sender, and fails on Postmark's refusal", async () => {
     expect(() => postmarkMailer({ POSTMARK_SENDER_EMAIL: "hello@g10s.example" })).toThrow(/required/);
     expect(() => postmarkMailer({ POSTMARK_TX_SMTP_API_KEY: "t" })).toThrow(/required/);
-    const refused = vi.fn(async () => new Response('{"Message":"no such template"}', { status: 422 }));
+    const refused = vi.fn<typeof fetch>(async () => new Response('{"Message":"no such template"}', { status: 422 }));
     const mailer = postmarkMailer({ POSTMARK_TX_SMTP_API_KEY: "t", POSTMARK_SENDER_EMAIL: "hello@g10s.example" }, refused);
     await expect(mailer.sendConfirm("ada@example.com", "https://x.example/c")).rejects.toThrow("Postmark 422");
   });
