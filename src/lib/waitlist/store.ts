@@ -1,12 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { serverEnv, type Env } from "./env";
-import type { MailingListStore, PendingSignup, Subscriber } from "./service";
+import type { Entry, MailingListStore, PendingSignup, Subscriber } from "./service";
 
 const COLUMNS = "id, confirmed, confirm_sent_at, confirm_expires_at";
 
 /**
  * `g10s_data.mailing_list` in the Batchbrew Supabase project, through the service role (the table has no RLS
- * policies). Its migration lives in giorgiogross/margatsni.
+ * policies). Its migrations live in giorgiogross/margatsni.
  */
 export function supabaseStore(env: Env = serverEnv()): MailingListStore {
   const url = env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
@@ -25,6 +25,15 @@ export function supabaseStore(env: Env = serverEnv()): MailingListStore {
       const { data, error } = await table().select(COLUMNS).eq("confirm_token_hash", hash).maybeSingle();
       if (error) throw error;
       return data as Subscriber | null;
+    },
+    async findEntry(campaign, email) {
+      const { data, error } = await table()
+        .select("confirmed, decision")
+        .eq("campaign", campaign)
+        .eq("email", email)
+        .maybeSingle();
+      if (error) throw error;
+      return data as Entry | null;
     },
     async savePending(signup: PendingSignup) {
       const { error } = await table().upsert(signup, { onConflict: "campaign,email" });

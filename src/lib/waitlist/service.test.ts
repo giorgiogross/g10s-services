@@ -1,25 +1,38 @@
 import { describe, expect, it } from "vitest";
+import { GENERAL_LIST, type Drop } from "./contract";
 import {
-  CAMPAIGN,
   LINK_TTL_MS,
   confirmEmail,
   hashToken,
   joinWaitlist,
+  waitlistStanding,
+  type MailingListStore,
   type PendingSignup,
   type Subscriber,
 } from "./service";
 
-function fakes(rows: (Subscriber & { email: string; hash?: string })[] = []) {
+type Row = Subscriber & { email: string; hash?: string; campaign?: string; decision?: unknown };
+
+function fakes(rows: Row[] = []) {
   const saved: PendingSignup[] = [];
-  const sent: { email: string; url: string }[] = [];
+  const sent: { email: string; url: string; drop?: Drop }[] = [];
   const confirmed: string[] = [];
-  const store = {
-    find: async (_campaign: string, email: string) => rows.find((r) => r.email === email) ?? null,
-    findByTokenHash: async (hash: string) => rows.find((r) => r.hash === hash) ?? null,
-    savePending: async (signup: PendingSignup) => void saved.push(signup),
-    markConfirmed: async (id: string) => void confirmed.push(id),
+  const on = (campaign: string, email: string) =>
+    rows.find((r) => (r.campaign ?? GENERAL_LIST) === campaign && r.email === email) ?? null;
+  const store: MailingListStore = {
+    find: async (campaign, email) => on(campaign, email),
+    findByTokenHash: async (hash) => rows.find((r) => r.hash === hash) ?? null,
+    findEntry: async (campaign, email) => {
+      const row = on(campaign, email);
+      return row ? { confirmed: row.confirmed, decision: row.decision ?? null } : null;
+    },
+    savePending: async (signup) => void saved.push(signup),
+    markConfirmed: async (id) => void confirmed.push(id),
   };
-  const mailer = { sendConfirm: async (email: string, url: string) => void sent.push({ email, url }) };
+  const mailer = {
+    sendConfirm: async (email: string, url: string, drop?: Drop) =>
+      void sent.push({ email, url, ...(drop ? { drop } : {}) }),
+  };
   return { store, mailer, saved, sent, confirmed };
 }
 
@@ -32,7 +45,7 @@ describe("joinWaitlist", () => {
     await joinWaitlist(input, "https://g10s.xyz", { ...f, now: () => now, token: () => "tok" });
     expect(f.saved).toEqual([
       {
-        campaign: CAMPAIGN,
+        campaign: GENERAL_LIST,
         email: "ada@example.com",
         marketing_consent: true,
         consent_at: now.toISOString(),
@@ -41,7 +54,7 @@ describe("joinWaitlist", () => {
         confirm_sent_at: now.toISOString(),
       },
     ]);
-    expect(f.saved[0].confirm_token_hash).not.toBe("tok");
+    expect(f.saved[0]?.confirm_token_hash).not.toBe("tok");
     expect(f.sent).toEqual([{ email: "ada@example.com", url: "https://g10s.xyz/api/waitlist/confirm?token=tok" }]);
   });
 
@@ -70,6 +83,62 @@ describe("joinWaitlist", () => {
     ]);
     await joinWaitlist(input, "https://g10s.xyz", { ...f, now: () => now, token: () => "new" });
     expect(f.sent.map((s) => s.url)).toEqual(["https://g10s.xyz/api/waitlist/confirm?token=new"]);
+  });
+
+  it("puts a signup for a drop on that drop's list and tells the mailer which", async () => {
+    const f = fakes();
+    await joinWaitlist({ ...input, drop: "margat" }, "https://margat.g10s.xyz", { ...f, now: () => now, token: () => "tok" });
+    expect(f.saved.map((s) => s.campaign)).toEqual(["margat"]);
+    expect(f.sent).toEqual([
+      { email: "ada@example.com", url: "https://margat.g10s.xyz/api/waitlist/confirm?token=tok", drop: "margat" },
+    ]);
+  });
+
+  it("keeps the lists apart: confirmed on the general list still gets a link for a drop", async () => {
+    const f = fakes([
+      { id: "1", email: "ada@example.com", confirmed: true, confirm_sent_at: null, confirm_expires_at: null },
+    ]);
+    await joinWaitlist({ ...input, drop: "margat" }, "https://margat.g10s.xyz", { ...f, now: () => now });
+    expect(f.saved.map((s) => s.campaign)).toEqual(["margat"]);
+    expect(f.sent).toHaveLength(1);
+  });
+});
+
+describe("waitlistStanding", () => {
+  const row = (extra: Partial<Row>): Row => ({
+    id: "1",
+    email: "ada@example.com",
+    campaign: "margat",
+    confirmed: false,
+    confirm_sent_at: null,
+    confirm_expires_at: null,
+    ...extra,
+  });
+  const standing = (rows: Row[], email = "ada@example.com") =>
+    waitlistStanding(email, "margat", { store: fakes(rows).store });
+
+  it("says none for an address that is not on the list", async () => {
+    expect(await standing([])).toBe("none");
+    expect(await standing([row({ campaign: GENERAL_LIST })])).toBe("none");
+  });
+
+  it("says unconfirmed until the link is opened, then waiting", async () => {
+    expect(await standing([row({})])).toBe("unconfirmed");
+    expect(await standing([row({ confirmed: true })])).toBe("waiting");
+  });
+
+  it("says invited only for a decision that invites, confirmed or not", async () => {
+    expect(await standing([row({ decision: { invited: true, cohort: "first-ten" } })])).toBe("invited");
+    expect(await standing([row({ confirmed: true, decision: { invited: true } })])).toBe("invited");
+    expect(await standing([row({ confirmed: true, decision: { invited: false } })])).toBe("waiting");
+    expect(await standing([row({ confirmed: true, decision: { note: "later" } })])).toBe("waiting");
+    expect(await standing([row({ confirmed: true, decision: "yes" })])).toBe("waiting");
+  });
+
+  it("compares the address as the signup stored it and reads the general list without a drop", async () => {
+    expect(await standing([row({ confirmed: true })], "  Ada@Example.COM ")).toBe("waiting");
+    const general = fakes([row({ campaign: GENERAL_LIST, confirmed: true })]).store;
+    expect(await waitlistStanding("ada@example.com", undefined, { store: general })).toBe("waiting");
   });
 });
 
