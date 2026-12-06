@@ -3,7 +3,7 @@ import type { Drop } from "./contract";
 import { JOIN_FAILED, handleConfirm, handleJoin, type WaitlistHttp } from "./http";
 import { hashToken, type MailingListStore, type PendingSignup, type Subscriber } from "./service";
 
-function site(options: { drop?: Drop; rows?: (Subscriber & { hash: string })[]; failing?: boolean } = {}) {
+function site(options: { drop?: Drop; open?: Drop[]; rows?: (Subscriber & { hash: string })[]; failing?: boolean } = {}) {
   const saved: PendingSignup[] = [];
   const sent: { email: string; url: string; drop?: Drop }[] = [];
   const confirmed: string[] = [];
@@ -27,6 +27,7 @@ function site(options: { drop?: Drop; rows?: (Subscriber & { hash: string })[]; 
     confirmedPath: "/confirmed",
     log: (message) => void logged.push(message),
     ...(options.drop ? { drop: options.drop } : {}),
+    ...(options.open ? { open: options.open } : {}),
   };
   return { deps, saved, sent, confirmed, logged };
 }
@@ -60,11 +61,18 @@ describe("handleJoin", () => {
     expect(s.saved).toEqual([]);
   });
 
-  it("takes any known drop on a site that is open to every list", async () => {
-    const s = site();
+  it("takes a drop on a general site only when the site opened it", async () => {
+    const s = site({ open: ["margat"] });
     await handleJoin(post({ email: "ada@example.com", consent: true, drop: "margat" }), s.deps);
-    expect(s.saved.map((row) => row.campaign)).toEqual(["margat"]);
+    await handleJoin(post({ email: "bob@example.com", consent: true }), s.deps);
+    expect(s.saved.map((row) => row.campaign)).toEqual(["margat", "g10s-waitlist"]);
     expect(s.sent[0]?.drop).toBe("margat");
+    // A general site that names no drop writes the general list alone: a drop's list is not reachable through it.
+    const closed = site();
+    const response = await handleJoin(post({ email: "ada@example.com", consent: true, drop: "margat" }), closed.deps);
+    expect(response.status).toBe(400);
+    expect(closed.saved).toEqual([]);
+    expect(closed.sent).toEqual([]);
   });
 
   it("puts every signup of a one-drop site on its drop and refuses another list", async () => {

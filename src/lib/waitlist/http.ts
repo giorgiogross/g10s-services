@@ -14,6 +14,11 @@ export type WaitlistHttp = {
   confirmedPath: string;
   /** A site that takes signups for one drop only: a request without a drop joins it, one for another is refused. */
   drop?: Drop;
+  /**
+   * On a site without `drop`: the drops it takes signups for beside the general list. None unless named here, so
+   * a drop's list is written only through the sites that offer it (each with its own limits).
+   */
+  open?: readonly Drop[];
   log?: (message: string, error: unknown) => void;
 };
 
@@ -30,7 +35,7 @@ export async function handleJoin(request: Request, deps: WaitlistHttp): Promise<
     return json({ status: "error", message: parsed.error.issues[0]?.message ?? "Please check your email address." }, 400);
   }
   const { drop: asked, ...rest } = parsed.data;
-  if (deps.drop && asked && asked !== deps.drop) {
+  if (asked && (deps.drop ? asked !== deps.drop : !deps.open?.includes(asked))) {
     return json({ status: "error", message: "This list is not open here." }, 400);
   }
   const list = deps.drop ?? asked;

@@ -47,7 +47,8 @@ that repository's compiler settings. Write the code for the strictest of them: n
 ## Using it on a site
 
 1. Two route files call `handleJoin` and `handleConfirm` with the site's `WaitlistHttp` (see `site.ts`). A site
-   for one drop sets `drop`, so every signup there joins that list.
+   for one drop sets `drop`, so every signup there joins that list. A general site takes signups for the
+   general list only, unless it names drops in `open`.
 2. A page shows the outcome of the emailed link at `confirmedPath?status=confirmed|expired|invalid|error`.
 3. `<WaitlistForm drop="…" />` goes wherever the signup belongs.
 4. Environment: `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY`,
