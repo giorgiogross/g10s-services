@@ -51,7 +51,8 @@ that repository's compiler settings. Write the code for the strictest of them: n
 2. A page shows the outcome of the emailed link at `confirmedPath?status=confirmed|expired|invalid|error`.
 3. `<WaitlistForm drop="…" />` goes wherever the signup belongs.
 4. Environment: `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY`,
-   `POSTMARK_TX_SMTP_API_KEY`, `POSTMARK_SENDER_EMAIL`; `WAITLIST_SENDER_EMAIL` when the site's own sender is
-   another brand's address; `SITE_URL` when links must not use the request's origin.
+   `POSTMARK_TX_SMTP_API_KEY`, `POSTMARK_SENDER_EMAIL`; on a site that sends another brand's mail,
+   `WAITLIST_SENDER_EMAIL` (the g10s sender) and `WAITLIST_POSTMARK_API_KEY` (the Postmark server that holds the
+   template) beside its own; `SITE_URL` when links must not use the request's origin.
 
 The table's migrations live in giorgiogross/margatsni (`supabase/migrations/*mailing_list*`).
