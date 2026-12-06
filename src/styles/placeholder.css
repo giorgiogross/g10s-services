@@ -195,97 +195,9 @@ body {
   font-size: 14px;
 }
 
-.ph-card__sent {
-  margin: 16px 0 0;
-  color: rgb(255 255 255 / 0.8);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.ph-card__form {
-  display: grid;
-  gap: 12px;
+/* The form itself is the shared one (src/lib/waitlist/waitlist.css). */
+.ph-card__body {
   margin-top: 16px;
-}
-
-.ph-card__row {
-  display: flex;
-  gap: 8px;
-}
-
-.ph-card__input {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid rgb(255 255 255 / 0.2);
-  border-radius: 6px;
-  background: transparent;
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-}
-
-.ph-card__input::placeholder {
-  color: rgb(255 255 255 / 0.3);
-}
-
-.ph-card__input:focus {
-  border-color: rgb(255 255 255 / 0.6);
-  outline: none;
-}
-
-.ph-card__submit {
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 6px;
-  background: #fff;
-  color: #000;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: opacity 150ms;
-}
-
-.ph-card__submit:hover {
-  opacity: 0.9;
-}
-
-.ph-card__submit:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.ph-card__consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: rgb(255 255 255 / 0.6);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.ph-card__consent input {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  margin: 2px 0 0;
-  accent-color: #fff;
-}
-
-.ph-card__consent a {
-  color: inherit;
-  text-underline-offset: 2px;
-}
-
-.ph-card__consent a:hover {
-  color: #fff;
-}
-
-.ph-card__error {
-  margin: 0;
-  color: #f87171;
-  font-size: 12px;
 }
 
 /* ---------- Text screens ---------- */

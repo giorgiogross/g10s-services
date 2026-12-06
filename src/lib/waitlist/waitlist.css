@@ -1,0 +1,129 @@
+/* The waitlist form (WaitlistForm.tsx). Dark by default: it sits on a dark card on every g10s site. A site passes
+   the form a `className` and sets these properties (and the outer margin) on it; it never restyles the classes.
+   The two root rules have no specificity (`:where`), so a site's class wins wherever its stylesheet loads. */
+:where(.wl-form, .wl-sent) {
+  --wl-text: #fff;
+  --wl-muted: rgb(255 255 255 / 0.6);
+  --wl-sent: rgb(255 255 255 / 0.8);
+  --wl-field-border: rgb(255 255 255 / 0.2);
+  --wl-field-focus: rgb(255 255 255 / 0.6);
+  --wl-placeholder: rgb(255 255 255 / 0.3);
+  --wl-button-bg: #fff;
+  --wl-button-text: #000;
+  --wl-error: #f87171;
+  --wl-radius: 6px;
+  --wl-field-pad: 8px 12px;
+  --wl-size: 14px;
+  --wl-small: 12px;
+}
+
+:where(.wl-form) {
+  display: grid;
+  gap: 12px;
+}
+
+.wl-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wl-row {
+  display: flex;
+  gap: 8px;
+}
+
+.wl-form--stacked .wl-row {
+  flex-direction: column;
+}
+
+.wl-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--wl-field-pad);
+  border: 1px solid var(--wl-field-border);
+  border-radius: var(--wl-radius);
+  background: transparent;
+  color: var(--wl-text);
+  font: inherit;
+  font-size: var(--wl-size);
+}
+
+.wl-input::placeholder {
+  color: var(--wl-placeholder);
+}
+
+.wl-input:focus {
+  border-color: var(--wl-field-focus);
+  outline: none;
+}
+
+.wl-submit {
+  padding: var(--wl-field-pad);
+  border: 0;
+  border-radius: var(--wl-radius);
+  background: var(--wl-button-bg);
+  color: var(--wl-button-text);
+  font: inherit;
+  font-size: var(--wl-size);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 150ms;
+}
+
+.wl-submit:hover {
+  opacity: 0.9;
+}
+
+.wl-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.wl-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--wl-muted);
+  font-size: var(--wl-small);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.wl-consent input {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  accent-color: var(--wl-button-bg);
+}
+
+.wl-consent a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.wl-consent a:hover {
+  color: var(--wl-text);
+}
+
+.wl-error {
+  margin: 0;
+  color: var(--wl-error);
+  font-size: var(--wl-small);
+}
+
+:where(.wl-sent) {
+  margin: 0;
+  color: var(--wl-sent);
+  font-size: var(--wl-size);
+  line-height: 1.6;
+}
