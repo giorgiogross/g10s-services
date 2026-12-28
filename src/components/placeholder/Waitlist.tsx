@@ -1,10 +1,12 @@
 import { useId, useState } from "react";
 import { WaitlistForm } from "../../lib/waitlist/WaitlistForm";
 
-function WaitlistCard({ onClose }: { onClose?: () => void }) {
+type CardProps = { sentTo: string | null; onSent: (email: string) => void; onClose?: () => void };
+
+function WaitlistCard({ sentTo, onSent, onClose }: CardProps) {
   const id = useId();
   // Once the confirmation mail is on its way the card says only that (the form's own words), so nobody overlooks it.
-  const [sent, setSent] = useState(false);
+  const sent = sentTo !== null;
 
   return (
     <section aria-labelledby={sent ? undefined : `${id}-title`} aria-label={sent ? "Waitlist" : undefined} className="ph-card">
@@ -21,7 +23,7 @@ function WaitlistCard({ onClose }: { onClose?: () => void }) {
           <p className="ph-card__caption">Join the waitlist when we are ready</p>
         </>
       )}
-      <WaitlistForm className="ph-card__body" onSent={() => setSent(true)} />
+      <WaitlistForm className="ph-card__body" sentTo={sentTo} onSent={onSent} />
     </section>
   );
 }
@@ -32,17 +34,19 @@ function WaitlistCard({ onClose }: { onClose?: () => void }) {
  */
 export default function Waitlist() {
   const [open, setOpen] = useState(false);
+  // Held here, above both cards: the phone's card is taken away when it is closed and must come back as it was left.
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   return (
     <>
       <div className="ph-waitlist-desktop">
-        <WaitlistCard />
+        <WaitlistCard sentTo={sentTo} onSent={setSentTo} />
       </div>
 
       <div className="ph-waitlist-mobile">
         {open ? (
           <div className="ph-waitlist-mobile__card">
-            <WaitlistCard onClose={() => setOpen(false)} />
+            <WaitlistCard sentTo={sentTo} onSent={setSentTo} onClose={() => setOpen(false)} />
           </div>
         ) : (
           <button type="button" onClick={() => setOpen(true)} className="ph-waitlist-mobile__open">

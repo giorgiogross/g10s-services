@@ -40,6 +40,31 @@ const now = new Date("2026-11-08T12:00:00Z");
 const input = { email: "ada@example.com", consent: true as const };
 
 describe("joinWaitlist", () => {
+  it("sends again on the next try when the mail could not be sent, instead of holding the address for a minute", async () => {
+    const rows: Row[] = [];
+    const f = fakes(rows);
+    let fail = true;
+    const mailer = {
+      sendConfirm: async (email: string, url: string) => {
+        if (fail) throw new Error("Postmark 422");
+        f.sent.push({ email, url });
+      },
+    };
+    const store: MailingListStore = {
+      ...f.store,
+      savePending: async (signup) => {
+        rows.splice(0, rows.length, { id: "1", confirmed: false, email: signup.email, confirm_sent_at: signup.confirm_sent_at, confirm_expires_at: signup.confirm_expires_at });
+      },
+    };
+    const deps = { store, mailer, now: () => now, token: () => "tok" };
+    await expect(joinWaitlist(input, "https://g10s.xyz", deps)).rejects.toThrow("Postmark 422");
+    expect(rows[0]?.confirm_sent_at).toBeNull();
+    fail = false;
+    await joinWaitlist(input, "https://g10s.xyz", deps);
+    expect(f.sent).toHaveLength(1);
+    expect(rows[0]?.confirm_sent_at).toBe(now.toISOString());
+  });
+
   it("stores the address unconfirmed with a hashed 48-hour token and emails the link", async () => {
     const f = fakes();
     await joinWaitlist(input, "https://g10s.xyz", { ...f, now: () => now, token: () => "tok" });

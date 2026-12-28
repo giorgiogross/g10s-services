@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { Drop } from "./contract";
 import { JOIN_ENDPOINT, submitJoin, type Phase } from "./form-state";
 import "./waitlist.css";
@@ -52,6 +52,13 @@ export function WaitlistForm({
   const [consent, setConsent] = useState(false);
   const [phase, setPhase] = useState<Phase>({ name: "idle" });
   const sent = sentTo ?? (phase.name === "sent" ? phase.email : null);
+  // The form that was sent hands its focus to the block: the button that held it is gone, and a screen reader reads
+  // the block when it is focused. A form that only mirrors another one (`sentTo`) leaves the focus where it is.
+  const block = useRef<HTMLDivElement>(null);
+  const own = phase.name === "sent";
+  useEffect(() => {
+    if (own) block.current?.focus();
+  }, [own]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -64,7 +71,7 @@ export function WaitlistForm({
 
   if (sent) {
     return (
-      <div role="status" className={["wl-sent", className].filter(Boolean).join(" ")}>
+      <div ref={block} tabIndex={-1} role="status" className={["wl-sent", className].filter(Boolean).join(" ")}>
         <p className="wl-sent-title">Confirm your email</p>
         <p className="wl-sent-text">
           We sent a confirmation mail to <span className="wl-sent-email">{sent}</span>

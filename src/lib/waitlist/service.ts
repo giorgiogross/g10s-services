@@ -24,7 +24,8 @@ export type PendingSignup = {
   consent_at: string;
   confirm_token_hash: string;
   confirm_expires_at: string;
-  confirm_sent_at: string;
+  /** Null once the mail could not be sent: the next try sends again instead of waiting out the minute. */
+  confirm_sent_at: string | null;
 };
 
 export interface MailingListStore {
@@ -63,7 +64,7 @@ export async function joinWaitlist(input: JoinRequest, baseUrl: string, deps: De
   if (existing?.confirm_sent_at && now.getTime() - Date.parse(existing.confirm_sent_at) < RESEND_AFTER_MS) return;
 
   const token = (deps.token ?? newToken)();
-  await deps.store.savePending({
+  const pending: PendingSignup = {
     campaign,
     email: input.email,
     marketing_consent: true,
@@ -71,10 +72,17 @@ export async function joinWaitlist(input: JoinRequest, baseUrl: string, deps: De
     confirm_token_hash: hashToken(token),
     confirm_expires_at: new Date(now.getTime() + LINK_TTL_MS).toISOString(),
     confirm_sent_at: now.toISOString(),
-  });
+  };
+  await deps.store.savePending(pending);
   const url = new URL(CONFIRM_PATH, baseUrl);
   url.searchParams.set("token", token);
-  await deps.mailer.sendConfirm(input.email, url.toString(), input.drop);
+  try {
+    await deps.mailer.sendConfirm(input.email, url.toString(), input.drop);
+  } catch (error) {
+    // No mail left. Without this the next try within the minute would be answered "sent" and send nothing.
+    await deps.store.savePending({ ...pending, confirm_sent_at: null }).catch(() => undefined);
+    throw error;
+  }
 }
 
 /** Sets the confirmed flag for the address the token was sent to. A second click on a used link still says confirmed. */

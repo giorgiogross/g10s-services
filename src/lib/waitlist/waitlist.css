@@ -161,10 +161,15 @@
   overflow-wrap: anywhere;
 }
 
+/* It takes the focus from the button that was pressed (WaitlistForm); it is no control, so it shows no ring. */
+.wl-sent:focus,
+.wl-sent:focus-visible {
+  outline: none;
+}
+
 @keyframes wl-sent-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
 }
 
