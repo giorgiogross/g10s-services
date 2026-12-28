@@ -1,80 +1,29 @@
-import { useId, useState, type FormEvent } from "react";
-import type { JoinResponse } from "../../lib/waitlist/contract";
+import { useId, useState } from "react";
+import { WaitlistForm } from "../../lib/waitlist/WaitlistForm";
 
-type Phase = { name: "idle" } | { name: "sending" } | { name: "sent"; email: string } | { name: "error"; message: string };
+type CardProps = { sentTo: string | null; onSent: (email: string) => void; onClose?: () => void };
 
-function WaitlistCard({ onClose }: { onClose?: () => void }) {
+function WaitlistCard({ sentTo, onSent, onClose }: CardProps) {
   const id = useId();
-  const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [phase, setPhase] = useState<Phase>({ name: "idle" });
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setPhase({ name: "sending" });
-    try {
-      const response = await fetch("/api/waitlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, consent }),
-      });
-      const body = (await response.json()) as JoinResponse;
-      setPhase(body.status === "pending" ? { name: "sent", email: email.trim() } : { name: "error", message: body.message });
-    } catch {
-      setPhase({ name: "error", message: "Something went wrong. Please try again in a moment." });
-    }
-  }
+  // Once the confirmation mail is on its way the card says only that (the form's own words), so nobody overlooks it.
+  const sent = sentTo !== null;
 
   return (
-    <section aria-labelledby={`${id}-title`} className="ph-card">
+    <section aria-labelledby={sent ? undefined : `${id}-title`} aria-label={sent ? "Waitlist" : undefined} className="ph-card">
       {onClose && (
         <button type="button" onClick={onClose} aria-label="Close" className="ph-card__close">
           ×
         </button>
       )}
-      <h2 id={`${id}-title`} className="ph-card__title">
-        We are still waking up
-      </h2>
-      <p className="ph-card__caption">Join the waitlist when we are ready</p>
-
-      {phase.name === "sent" ? (
-        <p role="status" className="ph-card__sent">
-          Almost there. Please confirm your email address: we sent a link to {phase.email}. It is valid for 48 hours.
-        </p>
-      ) : (
-        <form onSubmit={submit} className="ph-card__form">
-          <label htmlFor={`${id}-email`} className="sr-only">
-            Email address
-          </label>
-          <div className="ph-card__row">
-            <input
-              id={`${id}-email`}
-              type="email"
-              required
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="ph-card__input"
-            />
-            <button type="submit" disabled={phase.name === "sending"} className="ph-card__submit">
-              {phase.name === "sending" ? "Joining…" : "Join"}
-            </button>
-          </div>
-          <label className="ph-card__consent">
-            <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span>
-              I agree to receive emails from g10s, including news and marketing. Unsubscribe anytime. See the{" "}
-              <a href="/privacy">privacy policy</a>.
-            </span>
-          </label>
-          {phase.name === "error" && (
-            <p role="alert" className="ph-card__error">
-              {phase.message}
-            </p>
-          )}
-        </form>
+      {!sent && (
+        <>
+          <h2 id={`${id}-title`} className="ph-card__title">
+            We are still waking up
+          </h2>
+          <p className="ph-card__caption">Join the waitlist when we are ready</p>
+        </>
       )}
+      <WaitlistForm className="ph-card__body" sentTo={sentTo} onSent={onSent} />
     </section>
   );
 }
@@ -85,17 +34,19 @@ function WaitlistCard({ onClose }: { onClose?: () => void }) {
  */
 export default function Waitlist() {
   const [open, setOpen] = useState(false);
+  // Held here, above both cards: the phone's card is taken away when it is closed and must come back as it was left.
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   return (
     <>
       <div className="ph-waitlist-desktop">
-        <WaitlistCard />
+        <WaitlistCard sentTo={sentTo} onSent={setSentTo} />
       </div>
 
       <div className="ph-waitlist-mobile">
         {open ? (
           <div className="ph-waitlist-mobile__card">
-            <WaitlistCard onClose={() => setOpen(false)} />
+            <WaitlistCard sentTo={sentTo} onSent={setSentTo} onClose={() => setOpen(false)} />
           </div>
         ) : (
           <button type="button" onClick={() => setOpen(true)} className="ph-waitlist-mobile__open">
