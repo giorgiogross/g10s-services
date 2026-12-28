@@ -135,17 +135,19 @@
   animation: wl-sent-in 320ms ease-out both;
 }
 
-.wl-sent-title {
+/* Both lines are named under `.wl-sent`, so a page's own rule for paragraphs does not recolour or resize them. */
+.wl-sent .wl-sent-title {
   margin: 0;
+  color: var(--wl-button-text);
   font-size: var(--wl-sent-title-size);
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
 
-.wl-sent-text {
+.wl-sent .wl-sent-text {
   margin: 0;
-  color: color-mix(in srgb, currentColor 68%, transparent);
+  color: color-mix(in srgb, var(--wl-button-text) 68%, transparent);
   font-size: var(--wl-size);
   font-weight: 300;
   line-height: 1.5;
