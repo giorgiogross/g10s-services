@@ -1,13 +1,19 @@
+import type { Drop } from "./contract";
 import { serverEnv, type Env } from "./env";
 import type { ConfirmMailer } from "./service";
 
-/** Created through the Postmark Templates API; the model takes `confirm_url` and `list_name`. */
+/** The general list's template on the Postmark server "g10s"; the model takes `confirm_url` and `list_name`. */
 export const CONFIRM_TEMPLATE_ALIAS = "g10s-waitlist-confirm";
+/**
+ * A drop has its own template on the same server, with its own subject and words: `g10s-waitlist-confirm-<drop>`
+ * (margat: "Confirm your email for the margat waitlist"). The model is the same.
+ */
+export const confirmTemplateAlias = (drop?: Drop): string => (drop ? `${CONFIRM_TEMPLATE_ALIAS}-${drop}` : CONFIRM_TEMPLATE_ALIAS);
 
 /**
- * The confirmation email, from the g10s sender on every site. A site that already sends another brand's mail keeps
- * its own Postmark values and names g10s' beside them: `WAITLIST_SENDER_EMAIL` and, when its Postmark server is
- * not the one that holds the template, `WAITLIST_POSTMARK_API_KEY`.
+ * The confirmation email, on every site from the g10s sender through the Postmark server "g10s" (g10s.xyz, with
+ * its own DKIM and return path). A site that sends another brand's mail keeps its own Postmark values and names
+ * g10s' beside them: `WAITLIST_SENDER_EMAIL` and `WAITLIST_POSTMARK_API_KEY`.
  */
 export function postmarkMailer(env: Env = serverEnv(), fetcher: typeof fetch = fetch): ConfirmMailer {
   const token = env.WAITLIST_POSTMARK_API_KEY?.trim() || env.POSTMARK_TX_SMTP_API_KEY?.trim();
@@ -23,7 +29,7 @@ export function postmarkMailer(env: Env = serverEnv(), fetcher: typeof fetch = f
         body: JSON.stringify({
           From: from,
           To: email,
-          TemplateAlias: env.POSTMARK_WAITLIST_TEMPLATE_ALIAS?.trim() || CONFIRM_TEMPLATE_ALIAS,
+          TemplateAlias: env.POSTMARK_WAITLIST_TEMPLATE_ALIAS?.trim() || confirmTemplateAlias(drop),
           TemplateModel: { confirm_url: confirmUrl, list_name: drop ?? "g10s" },
           MessageStream: env.POSTMARK_MESSAGE_STREAM?.trim() || "outbound",
           Tag: "g10s-waitlist-confirm",

@@ -18,7 +18,7 @@ export type WaitlistFormProps = {
   /** The button under the field instead of beside it, for a narrow card. */
   stacked?: boolean;
   /**
-   * A page with several forms shows the same "check your inbox" on all of them: pass the address the visitor
+   * A page with several forms shows the same "Confirm your email" on all of them: pass the address the visitor
    * joined with and take it from `onSent`. Left out, each form keeps its own state.
    */
   sentTo?: string | null;
@@ -27,9 +27,11 @@ export type WaitlistFormProps = {
 };
 
 /**
- * The waitlist signup: an email field, the consent checkbox and a button; once sent, the line that asks to open
- * the emailed link. It carries no heading and no card, so each site frames it its own way. Colours, radius and
- * sizes are the custom properties at the top of `waitlist.css`.
+ * The waitlist signup: an email field, the consent checkbox and a button. Once sent it is one block in the button's
+ * colours, "Confirm your email" over the address the mail went to, and nothing else: a signup counts only after
+ * the emailed link is opened, so this must not be overlooked. The site's card drops its own heading then (`onSent`)
+ * and lets the block reach its edges (waitlist.css). The form carries no heading and no card of its own. Colours,
+ * radius and sizes are the custom properties at the top of `waitlist.css`.
  */
 export function WaitlistForm({
   drop,
@@ -62,9 +64,12 @@ export function WaitlistForm({
 
   if (sent) {
     return (
-      <p role="status" className={["wl-sent", className].filter(Boolean).join(" ")}>
-        Almost there. Please confirm your email address: we sent a link to {sent}. It is valid for 48 hours.
-      </p>
+      <div role="status" className={["wl-sent", className].filter(Boolean).join(" ")}>
+        <p className="wl-sent-title">Confirm your email</p>
+        <p className="wl-sent-text">
+          We sent a confirmation mail to <span className="wl-sent-email">{sent}</span>
+        </p>
+      </div>
     );
   }
 

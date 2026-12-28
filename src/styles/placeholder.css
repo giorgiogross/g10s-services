@@ -99,8 +99,10 @@ body {
   transition: opacity 300ms;
 }
 
+/* Once the confirmation mail is sent the card stays fully visible: it holds the one thing left to do. */
 .ph-waitlist-desktop:hover,
-.ph-waitlist-desktop:focus-within {
+.ph-waitlist-desktop:focus-within,
+.ph-waitlist-desktop:has(.wl-sent) {
   opacity: 1;
 }
 
@@ -198,6 +200,26 @@ body {
 /* The form itself is the shared one (src/lib/waitlist/waitlist.css). */
 .ph-card__body {
   margin-top: 16px;
+}
+
+/* Once sent, the form's "Confirm your email" fills the card to its edges (the card's padding, taken back). */
+.ph-card:has(.wl-sent) {
+  overflow: hidden;
+}
+
+.ph-card__body.wl-sent {
+  margin: -20px;
+  padding: 20px;
+  --wl-sent-title-size: 16px;
+}
+
+.ph-card:has(.wl-sent) .ph-card__close {
+  color: rgb(0 0 0 / 0.5);
+  z-index: 1;
+}
+
+.ph-card:has(.wl-sent) .ph-card__close:hover {
+  color: #000;
 }
 
 /* ---------- Text screens ---------- */

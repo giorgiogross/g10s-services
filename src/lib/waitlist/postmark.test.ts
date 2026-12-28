@@ -8,7 +8,7 @@ const sentBy = (fetcher: ReturnType<typeof ok>) => {
 };
 
 describe("postmarkMailer", () => {
-  it("sends the g10s template with the link and the name of the list", async () => {
+  it("sends a drop its own template with the link and the name of the list", async () => {
     const fetcher = ok();
     const mailer = postmarkMailer({ POSTMARK_TX_SMTP_API_KEY: "site-token", POSTMARK_SENDER_EMAIL: "hello@g10s.example" }, fetcher);
     await mailer.sendConfirm("ada@example.com", "https://site.example/api/waitlist/confirm?token=t", "margat");
@@ -18,16 +18,23 @@ describe("postmarkMailer", () => {
     expect(body).toMatchObject({
       From: "hello@g10s.example",
       To: "ada@example.com",
-      TemplateAlias: CONFIRM_TEMPLATE_ALIAS,
+      TemplateAlias: "g10s-waitlist-confirm-margat",
       TemplateModel: { confirm_url: "https://site.example/api/waitlist/confirm?token=t", list_name: "margat" },
       MessageStream: "outbound",
     });
   });
 
-  it("names the general list g10s", async () => {
+  it("sends the general list the g10s template and names the list g10s", async () => {
     const fetcher = ok();
     await postmarkMailer({ POSTMARK_TX_SMTP_API_KEY: "t", POSTMARK_SENDER_EMAIL: "hello@g10s.example" }, fetcher).sendConfirm("ada@example.com", "https://x.example/c");
-    expect(sentBy(fetcher).body.TemplateModel.list_name).toBe("g10s");
+    expect(sentBy(fetcher).body).toMatchObject({ TemplateAlias: CONFIRM_TEMPLATE_ALIAS, TemplateModel: { list_name: "g10s" } });
+  });
+
+  it("uses the template a site names, for every list", async () => {
+    const fetcher = ok();
+    const env = { POSTMARK_TX_SMTP_API_KEY: "t", POSTMARK_SENDER_EMAIL: "hello@g10s.example", POSTMARK_WAITLIST_TEMPLATE_ALIAS: "another-template" };
+    await postmarkMailer(env, fetcher).sendConfirm("ada@example.com", "https://x.example/c", "margat");
+    expect(sentBy(fetcher).body.TemplateAlias).toBe("another-template");
   });
 
   it("on a site that sends another brand's mail, uses the g10s sender and the g10s Postmark server named beside its own", async () => {

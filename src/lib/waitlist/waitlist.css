@@ -4,7 +4,6 @@
 :where(.wl-form, .wl-sent) {
   --wl-text: #fff;
   --wl-muted: rgb(255 255 255 / 0.6);
-  --wl-sent: rgb(255 255 255 / 0.8);
   --wl-field-border: rgb(255 255 255 / 0.2);
   --wl-field-focus: rgb(255 255 255 / 0.6);
   --wl-placeholder: rgb(255 255 255 / 0.3);
@@ -15,6 +14,7 @@
   --wl-field-pad: 8px 12px;
   --wl-size: 14px;
   --wl-small: 12px;
+  --wl-sent-title-size: 20px;
 }
 
 :where(.wl-form) {
@@ -121,9 +121,53 @@
   font-size: var(--wl-small);
 }
 
+/* Once sent: a title and a thinner caption in the colours of the button that was pressed, so the card visibly
+   becomes something else. A site lets the block fill its card: on its own class, a negative margin and a padding
+   of the card's padding, and `overflow: hidden` on the card. */
 :where(.wl-sent) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
   margin: 0;
-  color: var(--wl-sent);
+  padding: 16px;
+  background: var(--wl-button-bg);
+  color: var(--wl-button-text);
+  animation: wl-sent-in 320ms ease-out both;
+}
+
+.wl-sent-title {
+  margin: 0;
+  font-size: var(--wl-sent-title-size);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.wl-sent-text {
+  margin: 0;
+  color: color-mix(in srgb, currentColor 68%, transparent);
   font-size: var(--wl-size);
-  line-height: 1.6;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+/* The address on a line of its own, at full contrast: a typo shows. */
+.wl-sent-email {
+  display: block;
+  color: var(--wl-button-text);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+@keyframes wl-sent-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-sent {
+    animation: none;
+  }
 }
